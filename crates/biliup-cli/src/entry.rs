@@ -1,6 +1,7 @@
 //! Native CLI entry point: argument parsing, logging and command dispatch.
 
 use std::ffi::OsString;
+use std::io::{self, Write};
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
@@ -10,6 +11,7 @@ use error_stack::ResultExt;
 use futures::future::BoxFuture;
 use time::macros::format_description;
 use tracing_appender::non_blocking::WorkerGuard;
+use tracing_subscriber::fmt::MakeWriter;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 use tracing_subscriber::{EnvFilter, reload};
@@ -25,6 +27,45 @@ use crate::uploader::{
 
 pub const DEFAULT_LOG_FILTER: &str = "tower_http=debug,info";
 pub const LOG_FILE: &str = "ds_update.log";
+
+/// Tracing writer that also feeds the relay WebUI's in-memory log buffer.
+/// The relay's /v1/relay/logs endpoint only reads that buffer; without this
+/// layer the page stays empty while errors are visible only in the server log.
+#[derive(Clone, Copy, Default)]
+struct RelayLogWriter;
+
+struct RelayLogSink {
+    pending: String,
+}
+
+impl<'a> MakeWriter<'a> for RelayLogWriter {
+    type Writer = RelayLogSink;
+
+    fn make_writer(&'a self) -> Self::Writer {
+        RelayLogSink {
+            pending: String::new(),
+        }
+    }
+}
+
+impl Write for RelayLogSink {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.pending.push_str(&String::from_utf8_lossy(buf));
+        while let Some(position) = self.pending.find('
+') {
+            let line = self.pending[..position].trim_end_matches('').to_string();
+            self.pending.drain(..=position);
+            if !line.is_empty() {
+                biliup_relay::app_state::AppState::current().add_log_line(line);
+            }
+        }
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
 
 static LOG_HANDLE: OnceLock<LogHandle> = OnceLock::new();
 
@@ -103,6 +144,11 @@ pub fn init_tracing_with(filter: &str, log_file: bool) -> Logging {
         "[year]-[month]-[day] [hour]:[minute]:[second]"
     ));
     let (filter_layer, handle) = reload::Layer::new(EnvFilter::new(filter));
+    biliup_relay::app_state::AppState::current().init_log_buffer();
+    let relay_layer = tracing_subscriber::fmt::layer()
+        .with_timer(timer.clone())
+        .with_writer(RelayLogWriter)
+        .with_ansi(false);
 
     let (file_layer, file_guard) = if log_file {
         let file_appender = tracing_appender::rolling::never(".", LOG_FILE);
@@ -119,6 +165,7 @@ pub fn init_tracing_with(filter: &str, log_file: bool) -> Logging {
     let installed = tracing_subscriber::registry()
         .with(filter_layer)
         .with(tracing_subscriber::fmt::layer().with_timer(timer))
+        .with(relay_layer)
         .with(file_layer)
         .try_init()
         .is_ok();
