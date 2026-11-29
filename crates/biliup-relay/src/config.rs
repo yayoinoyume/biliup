@@ -1413,6 +1413,18 @@ fn unique_tmp_path(path: &Path) -> PathBuf {
 }
 
 pub async fn refresh_credentials() -> Result<(), Box<dyn std::error::Error>> {
+    // 宿主把账号中心选中的账号注入 credential_bridge 时，转播不再依赖
+    // 自己的 cookies.json；没有选中账号才走原版 Cookies 文档/续期路径。
+    if crate::credential_bridge::account_provider().is_some() {
+        if let Ok(cfg) = load_config().await {
+            if cfg.bililive.account_id.is_some()
+                && !cfg.bililive.credentials.sessdata.is_empty()
+                && !cfg.bililive.credentials.bili_jct.is_empty()
+            {
+                return Ok(());
+            }
+        }
+    }
     let doc = crate::storage::global()?
         .read(COOKIES_DOCUMENT)?
         .ok_or("请在设置向导中登录哔哩哔哩")?;
