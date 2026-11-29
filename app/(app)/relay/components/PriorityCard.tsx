@@ -83,6 +83,7 @@ export default function PriorityCard({
       channel_name: baseline?.channel_name ?? priority?.channel_name ?? '',
       youtube_channel_id: baseline?.youtube_channel_id ?? '',
       twitch_channel_id: baseline?.twitch_channel_id ?? '',
+      independent: baseline?.independent ?? false,
       default_area: baseline?.default_area ?? priority?.default_area ?? 0,
     }
     const payload: RelayUpdatePriorityChannelRequest = {
@@ -92,7 +93,12 @@ export default function PriorityCard({
       default_area: defaultArea,
     }
     if (name) payload.channel_name = name
-    if (youtubeId.trim()) payload.youtube_channel_id = youtubeId.trim()
+    if (youtubeId.trim()) {
+      payload.youtube_channel_id = youtubeId.trim()
+      payload.independent = true
+    } else {
+      payload.independent = false
+    }
     setSaving(true)
     try {
       const message = await relayUpdatePriorityChannel(payload)

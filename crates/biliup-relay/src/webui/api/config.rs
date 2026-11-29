@@ -202,6 +202,7 @@ fn config_response(cfg: &Config) -> serde_json::Value {
             "channel_name": cfg.priority_channel.channel_name,
             "youtube_channel_id": cfg.priority_channel.youtube_channel_id,
             "twitch_channel_id": cfg.priority_channel.twitch_channel_id,
+            "independent": cfg.priority_channel.independent,
             "default_area": cfg.priority_channel.default_area,
             "auto_restart": cfg.priority_channel.auto_restart,
         }
@@ -1015,6 +1016,7 @@ pub struct UpdatePriorityChannelRequest {
     /// Explicit IDs let a one-off priority channel exist without a roster row.
     youtube_channel_id: Option<String>,
     twitch_channel_id: Option<String>,
+    independent: Option<bool>,
     default_area: Option<u64>,
     auto_restart: Option<bool>,
 }
@@ -1040,6 +1042,7 @@ pub async fn update_priority_channel(
             "channel_name": cfg.priority_channel.channel_name,
             "youtube_channel_id": cfg.priority_channel.youtube_channel_id,
             "twitch_channel_id": cfg.priority_channel.twitch_channel_id,
+            "independent": cfg.priority_channel.independent,
             "default_area": cfg.priority_channel.default_area,
         }),
         &serde_json::to_value(&payload).map_err(|_| StatusCode::BAD_REQUEST)?,
@@ -1065,6 +1068,9 @@ pub async fn update_priority_channel(
     }
     if let Some(id) = payload.twitch_channel_id {
         cfg.priority_channel.twitch_channel_id = id.trim().to_string();
+    }
+    if let Some(independent) = payload.independent {
+        cfg.priority_channel.independent = independent;
     }
     if let Some(default_area) = payload.default_area {
         cfg.priority_channel.default_area = default_area;

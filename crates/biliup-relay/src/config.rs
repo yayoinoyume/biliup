@@ -558,6 +558,9 @@ pub struct PriorityChannel {
     pub youtube_channel_id: String,
     #[serde(default)]
     pub twitch_channel_id: String,
+    /// Explicit IDs are kept even when the name is not in channels.json.
+    #[serde(default)]
+    pub independent: bool,
     #[serde(default = "default_priority_area")]
     pub default_area: u64,
     #[serde(default)]
@@ -571,6 +574,7 @@ impl Default for PriorityChannel {
             channel_name: String::new(),
             youtube_channel_id: String::new(),
             twitch_channel_id: String::new(),
+            independent: false,
             default_area: 235,
             auto_restart: false,
         }
@@ -1454,6 +1458,11 @@ pub fn find_channel_by_name(name: &str) -> Option<Channel> {
 
 /// Updates priority channel config with channel info from channels.json
 pub fn update_priority_channel_from_channels(config: &mut Config) {
+    // An explicitly configured channel (for example a one-off event) owns its
+    // IDs; the roster lookup must not erase them on every load.
+    if config.priority_channel.independent {
+        return;
+    }
     let channel = find_channel_by_name(&config.priority_channel.channel_name);
     apply_priority_channel_lookup(&mut config.priority_channel, channel.as_ref());
 }

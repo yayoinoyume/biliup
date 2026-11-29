@@ -443,6 +443,7 @@ export interface RelayConfigResponse {
     channel_name: string
     youtube_channel_id: string
     twitch_channel_id: string
+    independent: boolean
     default_area: number
     auto_restart: boolean
   }
@@ -531,6 +532,7 @@ export interface RelayUpdatePriorityChannelRequest {
   channel_name?: string
   youtube_channel_id?: string
   twitch_channel_id?: string
+  independent?: boolean
   default_area?: number
   auto_restart?: boolean
 }
