@@ -230,7 +230,7 @@ pub async fn serve_on(
         .map(PathBuf::from);
     let relay_accounts = SqliteAccountProvider::load(&conn_pool).await;
     install_relay_accounts(Arc::clone(&relay_accounts), conn_pool.clone());
-    if let Err(error) = service_register
+    let relay_started = match service_register
         .relay
         .start(biliup_relay::RelayInitConfig {
             data_dir: PathBuf::from("data/relay"),
@@ -240,7 +240,24 @@ pub async fn serve_on(
         })
         .await
     {
-        tracing::warn!(%error, "转播底座启动失败，健康快照会停在 disabled");
+        Ok(()) => true,
+        Err(error) => {
+            tracing::warn!(%error, "转播底座启动失败，健康快照会停在 disabled");
+            false
+        }
+    };
+
+    // RelayService::start 只准备存储；监控循环必须显式启动，否则切台、
+    // 自动标题/分区和推流都不会发生。日志级别沿用原版较安静的 error。
+    if relay_started {
+        match service_register.relay.spawn_monitor_loop("error") {
+            biliup_relay::MonitorSpawnOutcome::Started => {
+                tracing::info!("转播监控循环已启动");
+            }
+            outcome => {
+                tracing::warn!(?outcome, "转播监控循环未启动");
+            }
+        }
     }
 
     if let Some(path) = config_path.as_deref() {
