@@ -24,16 +24,16 @@ use crate::logging::{
 
 // Stuck-detection thresholds for live HLS restreaming.
 const LOW_SPEED_THRESHOLD: f32 = 0.98;
-const LOW_SPEED_TIMEOUT_SECS: u32 = 60;
-const STREAM_TIME_FROZEN_SECS: u32 = 10;
-const STARTUP_NO_STATS_TIMEOUT_SECS: u64 = 30;
+const LOW_SPEED_TIMEOUT_SECS: u32 = 120;
+const STREAM_TIME_FROZEN_SECS: u32 = 60;
+const STARTUP_NO_STATS_TIMEOUT_SECS: u64 = 60;
 const CACHE_PLAYLIST_WAIT_SECS: u64 = 30;
 // When a source ends, ffmpeg may keep printing stats with a slowly decaying speed
 // while TX/RX stay at zero. Treat sustained zero transfer as drain-complete.
 const NETWORK_IDLE_BITRATE_KBPS: f32 = 1.0;
-// Match STREAM_TIME_FROZEN_SECS: pre-bfcccde HLS cache mode used stream-time
-// freeze for fast end-of-stream shutdown; bfcccde disabled it entirely.
-const IDLE_DRAIN_TIMEOUT_SECS: u32 = STREAM_TIME_FROZEN_SECS;
+// Keep end-of-stream shutdown responsive but tolerate transient relay/source
+// jitter; killing a healthy live push after only 10s caused reconnect churn.
+const IDLE_DRAIN_TIMEOUT_SECS: u32 = 90;
 
 const HLS_CACHE_SEGMENT_SECS: u32 = 2;
 const HLS_CACHE_LIST_SIZE: u32 = 30;

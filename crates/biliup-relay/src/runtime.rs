@@ -2614,10 +2614,10 @@ async fn run_push_loop(
 
         // Stream is still live but ffmpeg exited, restart it
         tracing::info!(
-            "{} 源直播仍在线，1 秒后重试推流",
+            "{} 源直播仍在线，5 秒后重试推流",
             stream_log.session_label(session)
         );
-        tokio::time::sleep(Duration::from_secs(1)).await;
+        tokio::time::sleep(Duration::from_secs(5)).await;
     };
     PushLoopOutcome {
         exit_reason,
