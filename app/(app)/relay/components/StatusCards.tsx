@@ -1,6 +1,6 @@
 'use client'
 
-import { Banner, Button, Input, Switch, Tag, Toast, Typography } from '@douyinfe/semi-ui'
+import { Banner, Button, Switch, Tag, Toast, Typography } from '@douyinfe/semi-ui'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
@@ -14,8 +14,6 @@ import {
   relayToggleNiconicoMonitor,
   relayToggleTwitchMonitor,
   relayToggleYoutubeMonitor,
-  relayUpdateArea,
-  relayUpdateTitle,
 } from '@/app/lib/relay'
 import type {
   RelayBiliStatus,
@@ -26,7 +24,6 @@ import type {
 } from '@/app/lib/relay'
 import { formatDurationSec, formatIsoDateTime, formatUnixSec } from '@/app/lib/relay-format'
 import { relayErrorMessage } from '@/app/ui/relay/RelayError'
-import AreaCatalogPicker from '@/app/ui/relay/AreaCatalogPicker'
 import RelayError from '@/app/ui/relay/RelayError'
 import styles from '@/app/ui/relay/relay.module.scss'
 import pageStyles from './relay-overview.module.scss'
@@ -91,10 +88,6 @@ function BiliCard({
 }) {
   const { busy, run } = useRelayTask()
   const [starting, setStarting] = useState(false)
-  const [editingTitle, setEditingTitle] = useState(false)
-  const [titleDraft, setTitleDraft] = useState('')
-  const [editingArea, setEditingArea] = useState(false)
-  const [areaDraft, setAreaDraft] = useState<number | null>(null)
   const refreshedLockRef = useRef<number | null>(null)
   const now = useNow(Boolean(bili.room_locked && bili.lock_till))
   const lockTill = bili.lock_till ?? null
@@ -124,25 +117,6 @@ function BiliCard({
       Toast.error(relayErrorMessage(error))
     } finally {
       setStarting(false)
-    }
-  }
-
-  const saveTitle = async () => {
-    const next = titleDraft.trim()
-    if (!next) return
-    const ok = await run(() => relayUpdateTitle({ title: next }), '直播标题已更新')
-    if (ok) {
-      setEditingTitle(false)
-      onRefresh()
-    }
-  }
-
-  const saveArea = async () => {
-    if (areaDraft === null) return
-    const ok = await run(() => relayUpdateArea({ area_id: areaDraft }), '分区已更新')
-    if (ok) {
-      setEditingArea(false)
-      onRefresh()
     }
   }
 
@@ -184,88 +158,11 @@ function BiliCard({
         <dt className={styles.kvKey}>房间号</dt>
         <dd className={styles.kvValue + ' ' + styles.mono}>{bili.room || '—'}</dd>
         <dt className={styles.kvKey}>标题</dt>
-        <dd className={styles.kvValue}>
-          {editingTitle ? (
-            <div className={pageStyles.inlineEdit}>
-              <Input
-                value={titleDraft}
-                onChange={setTitleDraft}
-                maxLength={80}
-                showClear
-                placeholder="直播标题"
-                onEnterPress={() => void saveTitle()}
-              />
-              <Button
-                size="small"
-                theme="solid"
-                loading={busy}
-                disabled={!titleDraft.trim()}
-                onClick={() => void saveTitle()}
-              >
-                保存
-              </Button>
-              <Button size="small" onClick={() => setEditingTitle(false)}>
-                取消
-              </Button>
-            </div>
-          ) : (
-            <div className={pageStyles.inlineEdit}>
-              <span>{bili.title || '—'}</span>
-              {canControl ? (
-                <Button
-                  size="small"
-                  theme="borderless"
-                  onClick={() => {
-                    setTitleDraft(bili.title)
-                    setEditingTitle(true)
-                  }}
-                >
-                  编辑
-                </Button>
-              ) : null}
-            </div>
-          )}
-        </dd>
+        <dd className={styles.kvValue}>{bili.title || '—'}</dd>
         <dt className={styles.kvKey}>分区</dt>
         <dd className={styles.kvValue}>
-          {editingArea ? (
-            <div className={styles.stack}>
-              <AreaCatalogPicker value={areaDraft ?? bili.area_id} onChange={setAreaDraft} />
-              <div className={styles.toolbar}>
-                <Button
-                  size="small"
-                  theme="solid"
-                  loading={busy}
-                  disabled={areaDraft === null}
-                  onClick={() => void saveArea()}
-                >
-                  保存分区
-                </Button>
-                <Button size="small" onClick={() => setEditingArea(false)}>
-                  取消
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div className={pageStyles.inlineEdit}>
-              <span>
-                {bili.area_name || '—'}
-                {bili.area_id ? '（' + bili.area_id + '）' : ''}
-              </span>
-              {canControl ? (
-                <Button
-                  size="small"
-                  theme="borderless"
-                  onClick={() => {
-                    setAreaDraft(bili.area_id || null)
-                    setEditingArea(true)
-                  }}
-                >
-                  修改
-                </Button>
-              ) : null}
-            </div>
-          )}
+          {bili.area_name || '—'}
+          {bili.area_id ? '（' + bili.area_id + '）' : ''}
         </dd>
         <dt className={styles.kvKey}>在线人气</dt>
         <dd className={styles.kvValue}>{bili.online ?? '—'}</dd>
