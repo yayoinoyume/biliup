@@ -2477,10 +2477,10 @@ fn handle_ffmpeg_stderr_line(
 /// then triggers "keepalive request failed" / "Cannot reuse HTTP connection"
 /// warnings (see https://github.com/mpv-player/mpv/issues/8500).
 fn append_remote_hls_input_options(cmd: &mut Command) {
-    cmd.arg("-http_persistent")
-        .arg("0")
-        .arg("-thread_queue_size")
-        .arg("2048");
+    // ffmpeg 9 treats thread_queue_size as a muxer/output option; placing it
+    // before an HLS input aborts with "Invalid argument". The default input
+    // queue is sufficient for the live HLS demuxer.
+    cmd.arg("-http_persistent").arg("0");
 }
 
 fn is_harmless_hls_keepalive_warning(lower: &str) -> bool {

@@ -985,6 +985,14 @@ async fn get_status_with_yt_dlp(
     strict: bool,
 ) -> Result<SourceStatus, Box<dyn Error>> {
     let quality = quality.unwrap_or("best");
+    // YouTube live now publishes separate video/audio HLS formats; the old
+    // pre-merged best selector returns "Requested format is not available".
+    // Keep callers' explicit selectors, but give the default a working fallback.
+    let format = if quality.eq_ignore_ascii_case("best") {
+        "bv*+ba/b"
+    } else {
+        quality
+    };
 
     let mut command = Command::new(get_yt_dlp_command());
     configure_no_window(&mut command);
@@ -1007,7 +1015,7 @@ async fn get_status_with_yt_dlp(
     add_youtube_extractor_args(&mut command);
 
     command.arg("-f");
-    command.arg(quality);
+    command.arg(format);
     command.arg("--print").arg("id");
     command.arg("-g");
 
