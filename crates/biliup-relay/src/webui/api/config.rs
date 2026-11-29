@@ -1012,6 +1012,9 @@ pub struct UpdatePriorityChannelRequest {
     expected: Option<HashMap<String, serde_json::Value>>,
     enabled: Option<bool>,
     channel_name: Option<String>,
+    /// Explicit IDs let a one-off priority channel exist without a roster row.
+    youtube_channel_id: Option<String>,
+    twitch_channel_id: Option<String>,
     default_area: Option<u64>,
     auto_restart: Option<bool>,
 }
@@ -1035,6 +1038,8 @@ pub async fn update_priority_channel(
             "enabled": cfg.priority_channel.enabled,
             "auto_restart": cfg.priority_channel.auto_restart,
             "channel_name": cfg.priority_channel.channel_name,
+            "youtube_channel_id": cfg.priority_channel.youtube_channel_id,
+            "twitch_channel_id": cfg.priority_channel.twitch_channel_id,
             "default_area": cfg.priority_channel.default_area,
         }),
         &serde_json::to_value(&payload).map_err(|_| StatusCode::BAD_REQUEST)?,
@@ -1054,6 +1059,12 @@ pub async fn update_priority_channel(
     if let Some(channel_name) = payload.channel_name {
         cfg.priority_channel.channel_name = channel_name;
         crate::config::update_priority_channel_from_channels(&mut cfg);
+    }
+    if let Some(id) = payload.youtube_channel_id {
+        cfg.priority_channel.youtube_channel_id = id.trim().to_string();
+    }
+    if let Some(id) = payload.twitch_channel_id {
+        cfg.priority_channel.twitch_channel_id = id.trim().to_string();
     }
     if let Some(default_area) = payload.default_area {
         cfg.priority_channel.default_area = default_area;

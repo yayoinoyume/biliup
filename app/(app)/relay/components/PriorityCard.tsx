@@ -40,6 +40,7 @@ export default function PriorityCard({
   const [editing, setEditing] = useState(false)
   const [enabled, setEnabled] = useState(false)
   const [channelName, setChannelName] = useState('')
+  const [youtubeId, setYoutubeId] = useState('')
   const [defaultArea, setDefaultArea] = useState<number | null>(null)
   const [autoRestart, setAutoRestart] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -59,6 +60,7 @@ export default function PriorityCard({
   const openEditor = () => {
     setEnabled(priority?.enabled ?? baseline?.enabled ?? false)
     setChannelName(currentName)
+    setYoutubeId(baseline?.youtube_channel_id ?? '')
     setDefaultArea(currentArea > 0 ? currentArea : null)
     setAutoRestart(priority?.auto_restart ?? baseline?.auto_restart ?? false)
     setEditing(true)
@@ -79,6 +81,8 @@ export default function PriorityCard({
       enabled: baseline?.enabled ?? priority?.enabled ?? false,
       auto_restart: baseline?.auto_restart ?? priority?.auto_restart ?? false,
       channel_name: baseline?.channel_name ?? priority?.channel_name ?? '',
+      youtube_channel_id: baseline?.youtube_channel_id ?? '',
+      twitch_channel_id: baseline?.twitch_channel_id ?? '',
       default_area: baseline?.default_area ?? priority?.default_area ?? 0,
     }
     const payload: RelayUpdatePriorityChannelRequest = {
@@ -88,6 +92,7 @@ export default function PriorityCard({
       default_area: defaultArea,
     }
     if (name) payload.channel_name = name
+    if (youtubeId.trim()) payload.youtube_channel_id = youtubeId.trim()
     setSaving(true)
     try {
       const message = await relayUpdatePriorityChannel(payload)
@@ -234,6 +239,12 @@ export default function PriorityCard({
           </Field>
           <Field label="频道名" hint="名单里没有该频道时可直接填写。">
             <Input value={channelName} onChange={setChannelName} placeholder="频道名" />
+          </Field>
+          <Field
+            label="YouTube 频道 ID"
+            hint="独立于监控名单；可填 UC 开头的频道 ID，留空则按频道名从名单解析。"
+          >
+            <Input value={youtubeId} onChange={setYoutubeId} placeholder="UC..." />
           </Field>
           <Field label="默认分区">
             <AreaCatalogPicker value={defaultArea} onChange={setDefaultArea} />

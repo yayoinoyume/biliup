@@ -529,6 +529,8 @@ export interface RelayUpdatePriorityChannelRequest {
   expected?: Record<string, unknown>
   enabled?: boolean
   channel_name?: string
+  youtube_channel_id?: string
+  twitch_channel_id?: string
   default_area?: number
   auto_restart?: boolean
 }
