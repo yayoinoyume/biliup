@@ -40,6 +40,8 @@ type NavItem = {
   icon: ReactNode
   perm: Permission
   activeOn?: string[]
+  /** Match this href exactly, without treating its children as active. */
+  exact?: boolean
 }
 
 const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
@@ -122,6 +124,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
         perm: 'relay.view',
         label: '转播总览',
         activeOn: ['/relay/setup'],
+        exact: true,
         icon: (
           <Ic
             d="M12 10a2 2 0 100 4 2 2 0 000-4z"
@@ -430,7 +433,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const navCollapsed = !isMobile && collapsed
 
   const isActive = (item: NavItem) =>
-    matches(pathname, item.href) || !!item.activeOn?.some((href) => matches(pathname, href))
+    (item.exact ? pathname === item.href : matches(pathname, item.href)) ||
+    !!item.activeOn?.some((href) => matches(pathname, href))
 
   // 权限未加载完时整组菜单先不过滤（全部都是公开的静态页面，数据接口本身有后端拦截），
   // 避免每次进页面侧栏闪一下
