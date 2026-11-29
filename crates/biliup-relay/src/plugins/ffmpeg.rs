@@ -2592,7 +2592,9 @@ async fn spawn_direct_ffmpeg(supervisor: &mut Option<FfmpegProcess>, request: Sp
         .arg("-stats")
         .arg("-loglevel")
         .arg(&log_level);
-    append_source_input(&mut cmd, &source, proxy.as_deref(), true);
+    // Do not force real-time reads on live HLS: allowing the demuxer to
+    // prefetch absorbs network jitter and avoids the 0.98x stall detector.
+    append_source_input(&mut cmd, &source, proxy.as_deref(), false);
 
     append_crop_or_copy(&mut cmd, crop);
 
