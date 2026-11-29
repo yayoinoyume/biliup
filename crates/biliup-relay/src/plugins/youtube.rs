@@ -87,6 +87,38 @@ fn yt_dlp_video_id_from_stdout(stdout: &str) -> Option<String> {
     lines.next().map(|_| first.to_string())
 }
 
+/// yt-dlp -g returns video first, audio second for YouTube live's split formats.
+/// The relay needs both URLs without expanding every SourceStatus literal.
+static AUDIO_URLS: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
+
+fn audio_urls() -> &'static Mutex<HashMap<String, String>> {
+    AUDIO_URLS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn remember_youtube_audio_urls(stdout: &str) {
+    let Some(regex) = m3u8_url_regex() else { return };
+    let urls: Vec<String> = regex
+        .find_iter(stdout)
+        .map(|m| m.as_str().to_string())
+        .collect();
+    if urls.len() < 2 {
+        return;
+    }
+    let Ok(mut map) = audio_urls().lock() else { return };
+    if map.len() > 64 {
+        map.clear();
+    }
+    map.insert(urls[0].clone(), urls[1].clone());
+}
+
+/// Audio URL paired with a YouTube live video URL, if yt-dlp returned one.
+pub fn audio_url_for(video_url: &str) -> Option<String> {
+    audio_urls()
+        .lock()
+        .ok()
+        .and_then(|map| map.get(video_url).cloned())
+}
+
 fn first_m3u8_url_from_stdout(stdout: &str) -> Option<(String, bool)> {
     let mut matches = m3u8_url_regex()?.find_iter(stdout);
     let first = matches.next()?.as_str().to_string();
@@ -1102,6 +1134,7 @@ async fn get_status_with_yt_dlp(
             },
         });
     } else if let Some((m3u8_url, has_multiple)) = first_m3u8_url_from_stdout(&stdout) {
+        remember_youtube_audio_urls(&stdout);
         if has_multiple {
             tracing::warn!("发现多个 m3u8 地址，可能是分离的音视频流；改用第一个");
         }

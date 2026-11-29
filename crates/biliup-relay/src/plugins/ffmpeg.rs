@@ -884,6 +884,17 @@ fn append_source_input(
                 cmd.arg("-re");
             }
             cmd.arg("-fflags").arg("+genpts").arg("-i").arg(url);
+            if let Some(audio_url) = crate::plugins::youtube::audio_url_for(url) {
+                if let Some(proxy_url) = proxy {
+                    cmd.arg("-http_proxy").arg(proxy_url);
+                }
+                append_remote_hls_input_options(cmd);
+                if use_re {
+                    cmd.arg("-re");
+                }
+                cmd.arg("-fflags").arg("+genpts").arg("-i").arg(audio_url);
+                cmd.arg("-map").arg("0:v:0").arg("-map").arg("1:a:0");
+            }
         }
         FfmpegSource::Piped(_) => {
             cmd.arg("-fflags")
