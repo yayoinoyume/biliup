@@ -47,6 +47,7 @@ import styles from './analytics.module.scss'
 const { Text } = Typography
 
 const DAY = 86400
+const AUTO_REFRESH_STORAGE_KEY = 'biliup:relay:analytics:auto-refresh'
 
 type Range = '7d' | '30d' | '90d' | 'custom'
 
@@ -89,6 +90,7 @@ export default function RelayAnalyticsPage() {
   const [platform, setPlatform] = useState<'all' | HistoryPlatform>('all')
   const [channel, setChannel] = useState('')
   const [autoRefresh, setAutoRefresh] = useState(false)
+  const [autoRefreshLoaded, setAutoRefreshLoaded] = useState(false)
   const [maxPoints, setMaxPoints] = useState(360)
   const [dayFilter, setDayFilter] = useState<number | null>(null)
 
@@ -149,6 +151,20 @@ export default function RelayAnalyticsPage() {
     reloadSessions()
     reloadEvents()
   }, [range, anchor, reloadHistory, reloadSessions, reloadEvents])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const stored = window.localStorage.getItem(AUTO_REFRESH_STORAGE_KEY) === '1'
+    queueMicrotask(() => {
+      setAutoRefresh(stored)
+      setAutoRefreshLoaded(true)
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!autoRefreshLoaded || typeof window === 'undefined') return
+    window.localStorage.setItem(AUTO_REFRESH_STORAGE_KEY, autoRefresh ? '1' : '0')
+  }, [autoRefresh, autoRefreshLoaded])
 
   useEffect(() => {
     if (!autoRefresh) return
