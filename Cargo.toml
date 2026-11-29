@@ -56,6 +56,16 @@ codegen-units = 1
 strip = true
 incremental = false
 
+# Iteration profile: same optimized dependencies, but no whole-program LTO
+# and 16 codegen units so the 32-core build host can link quickly. Never ship
+# this profile; use release for deployments.
+[profile.fast]
+inherits = "release"
+lto = false
+codegen-units = 16
+incremental = true
+strip = true
+
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 [profile.minimal]
 inherits = "release"

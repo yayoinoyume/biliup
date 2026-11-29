@@ -51,9 +51,9 @@ impl<'a> MakeWriter<'a> for RelayLogWriter {
 impl Write for RelayLogSink {
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
         self.pending.push_str(&String::from_utf8_lossy(buf));
-        while let Some(position) = self.pending.find('
-') {
-            let line = self.pending[..position].trim_end_matches('').to_string();
+        while let Some(position) = self.pending.find('\n') {
+            let line = self.pending[..position].trim_end_matches('
+').to_string();
             self.pending.drain(..=position);
             if !line.is_empty() {
                 biliup_relay::app_state::AppState::current().add_log_line(line);
