@@ -1,0 +1,29 @@
+# ACC-08 转播 Banner 排版统一 + 全站 Semi Banner 统一
+
+- 分支：`dev/relay-ui-copy`
+- 提交：`f49abff`（relay 21 处）、`0b159b9`（`app/globals.css` 全站覆盖）
+- 基线：`feat/relay-integration` = `09e6061`
+- 范围：
+  - relay 的 21 处 Banner
+  - 通过 `globals.css` 覆盖全部 57 个 Semi Banner（其中 32 处原本是裸用默认样式）
+- 统一规则：
+  - 标题 14px / 600 / 行高 1.4
+  - 说明 13px / 行高 1.5
+  - 按钮、链接 12px
+  - 内边距 12px 16px
+  - 标题与说明间距 4px，说明与按钮间距 6px
+  - 全宽 Banner 的标题/说明纵向排列、左对齐
+- 验证：
+  - `npm run build` exit 0
+  - `npx tsc --noEmit` exit 0
+  - `npx eslint --max-warnings=0 'app/(app)/relay' app/ui/relay` exit 0
+  - 静态 fixture 截图：`banner-before.png`、`banner-after.png`
+  - 编译产物 CSS 中确认 `.semi-banner.semi-banner` 规则
+- 部署：
+  - WSL2 release 二进制：90,441,064 字节，sha256 `88e355fe46c4733881088bd5e6e57a20bf3e7d107ccdf7ec7f1998d71e76c0fa`
+  - <TEST_HOST> 测试实例：pid `21585`，127.0.0.1:19259 / 19260，数据目录沿用 `/home/<user>/biliup-account-test/run`
+  - `/relay`、`/login`、`/relay/settings` 均 200；页面引用新 CSS chunk `025baw84ota86.css` / `2oo7vn7jl48qr.css`，两者都含 `.semi-banner.semi-banner`
+  - 未 push、未合 master、未动生产实例（pid 9771）
+- 限制：
+  - 只抽检了静态 fixture，没有逐页真实浏览 `upload-manager`、`workbench`、`nodes`
+  - 真实 B 站扫码、账号选择、开播仍未测试
